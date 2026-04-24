@@ -1,26 +1,21 @@
-from faker import Faker
 import pytest
+import requests
+from helpers.url_constants import URLConstants
 
-@pytest.fixture(autouse=True)
-def courier():
-    faker = Faker()
-    return {
-        "login": faker.name(),
-        "password": faker.password(),
-        "firstName": faker.name()
-    }
+@pytest.fixture
+def clean_created_courier():
+    created_resources = []
 
-@pytest.fixture(autouse=True)
-def order():
-    faker = Faker()
-    return {
-        "firstName": faker.first_name(),
-        "lastName": faker.last_name(),
-        "address": faker.address(),
-        "metroStation": 'Парк культуры',
-        "phone": faker.phone_number(),
-        "rentTime": 20,
-        "deliveryDate": faker.future_date().isoformat(),
-        "comment": faker.text(100)
-    }
-    
+    def _create(login, password):
+        resource = {"login": login, "password": password}
+        created_resources.append(resource)
+        return resource
+
+    yield _create
+
+    url = URLConstants()
+    for res in created_resources:
+        res = requests.post(url.get_courier_login_url(), data=res)
+        if (res.status_code == 200):
+            id = res.json()['id']
+            requests.delete(url.get_delete_courier_url(id))
